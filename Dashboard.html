@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>SQL 闯关 · 试用统计</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'">
+<style>
+body{background:#f6f5ef;color:#17263e;max-width:1200px;width:94%;margin:45px auto;font:16px/1.6 system-ui}h1{margin:10px 0;font-size:2rem}
+b{color:#274acb}main{overflow:auto;background:white;border-radius:14px;border:1px solid #d9dcd9}
+table{border-collapse:collapse;width:100%;text-align:right;white-space:nowrap;font-size:14px}th,td{padding:13px 10px;border-bottom:1px solid #eee}th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:#fff}tr:last-child{background:#e7eeff;font-weight:bold}button,label{padding:10px 15px;border:none;border-radius:8px;background:#274acb;color:white;font:inherit;cursor:pointer;display:inline-block;margin:4px}button:disabled{opacity:.5}p{color:#516077}input{max-width:100%}
+</style></head><body>
+<b>QUERY-COUNTER &nbsp; / &nbsp; RC 2</b><h1>SQL 闯关 · 试用统计</h1>
+<p>选择一个服务器汇总文件，或一次选择多份来自不同设备的本机统计。每次选择会替换当前视图。文件只在本页读取。</p>
+<label for="input" tabindex="0" onkeydown="if(event.key==='Enter')document.querySelector('input').click()">选择 JSON 文件</label><input id="input" type="file" accept=".json" multiple hidden>
+<button disabled>导出 CSV</button><p id="notice" role="status">等待导入</p><main></main>
+<p>统计的是次数，无法推算独立用户。请勿重复导入同一设备的重叠时段。进阶课只统计打开次数。正确率包含自评和重试，看答案计为一次未通过。</p>
+<script>
+const names=['SQL 闯关']
+const header='训练器 打开 作答 答对 完成轮次 错题练习 进阶课 活跃分钟 跨日回访 愿再练 需改进 正确率'.split(' ')
+const pick=document.querySelector('input'),btn=document.querySelector('button'),table=document.querySelector('main'),out=document.querySelector('#notice')
+let data=[]
+function render(rows){
+ const total=rows.reduce((a,b)=>a.map((x,i)=>x+b[i]),Array(10).fill(0))
+ data=[header,...[...rows].map((r,i)=>[names[i]||'合计',...r,r[1]?(100*r[2]/r[1]).toFixed(1)+'%':'—'])]
+ table.innerHTML='<table>'+data.map((row,i)=>'<tr>'+row.map(x=>i?'<td>'+x+'</td>':'<th>'+x+'</th>').join('')+'</tr>').join('')+'</table>'
+}
+render(names.map(()=>Array(10).fill(0)))
+pick.onchange=async()=>{
+ const files=Array.from(pick.files)
+ if(!files.length)return
+ pick.disabled=true;btn.disabled=true;out.textContent='正在读取'
+ try{
+  const rows=names.map(()=>Array(10).fill(0))
+  let hosted=false
+  for(const f of files){
+   if(f.size>10000)throw Error()
+   const v=JSON.parse(await f.text())
+   if(v.source==='server')hosted=true
+   if(hosted&&files.length>1)throw Error()
+   if(Object.keys(v).sort().join(',')!==(hosted?'counts,product,source,version':'counts,product,version')||v.product!=='query-counter'||v.version!==1||!Array.isArray(v.counts)||v.counts.length!==1)throw Error()
+   v.counts.forEach((r,i)=>{
+    if(!Array.isArray(r)||r.length!==10)throw Error()
+    r.forEach((n,j)=>{if(!Number.isSafeInteger(n)||n<0||!Number.isSafeInteger(rows[i][j]+n))throw Error();rows[i][j]+=n})
+   })
+  }
+  render(rows);btn.disabled=false;out.textContent=hosted?'服务器汇总 · 最近 30 个提交日（含今天，按自然日滚动）':'已汇总 '+files.length+' 份本机统计'
+ }catch{render(names.map(()=>Array(10).fill(0)));out.textContent='数据格式不符，或混入了服务器汇总。请重新选择。'}
+ finally{pick.value='';pick.disabled=false}
+}
+btn.onclick=()=>{
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob(['\ufeff'+data.map(r=>r.join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}))
+ a.download='SQL 闯关-usage.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)
+}
+</script></body></html>
