@@ -1,5 +1,7 @@
 # SQL 闯关 · Query Counter
 
+[Hugging Face · Live practice](https://huggingface.co/spaces/shengtenghou4/query-counter)
+
 [在线试用 / Try it](https://shengtenghou4-star.github.io/query-counter/) · [离线下载 / Download](https://github.com/shengtenghou4-star/query-counter/releases/download/v1.0.0-rc.2/query-counter.html) · [反馈 / Issues](https://github.com/shengtenghou4-star/query-counter/issues)
 
 **五笔订单，哪些真的付了钱？**
